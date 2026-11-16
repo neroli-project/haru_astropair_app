@@ -920,7 +920,7 @@ function calculatePlanetLongitude(dateObj, planetKey) {
       return null;
     }
 
-   // TAB 2 表示 (シナストリー & 相性)
+  // TAB 2 表示 (シナストリー & 相性)
     function renderTab2() {
       const pA = personA_Data;
       const pB = personB_Data;
@@ -957,7 +957,6 @@ function calculatePlanetLongitude(dateObj, planetKey) {
 
       // --- スコア算出（ベース65点 ＋ 調和の加点 － 緊張の調整） ---
       let rawScore = 65 + (harmonyPoints * 0.5) - (tensionPoints * 0.2);
-      // 45点〜98点の間に収まるように調整（めったに100点や低すぎる点が出ないリアルな数値）
       let totalScore = Math.min(98, Math.max(45, Math.round(rawScore)));
 
       document.getElementById("compatibility_score").innerText = totalScore;
@@ -985,13 +984,7 @@ function calculatePlanetLongitude(dateObj, planetKey) {
       if (detectedAspects.length === 0) {
         tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">目立った主要アスペクト（オーブ内）は検出されませんでした。穏やかな独立性が保たれます。</td></tr>`;
       } else {
-        detectedAspects.forEach(item => {
-          const pAName = PLANET_INFO[item.pAKey].name;
-          const pBName = PLANET_INFO[item.pBKey].name;
-          const aspName = item.aspect.name;
-          const isHarmony = item.aspect.type === "harmony";
-
-          // オーブ（誤差）が狭い順（影響が強い順）にきれいに並べ替える
+        // オーブ（誤差）が狭い順（影響が強い順）にきれいに並べ替える
         detectedAspects.sort((a, b) => a.orbError - b.orbError);
 
         detectedAspects.forEach(item => {
@@ -1065,7 +1058,7 @@ function calculatePlanetLongitude(dateObj, planetKey) {
             descText = isHarmony 
               ? "【金星×火星】理性が吹き飛ぶほどの強烈なフェロモンとトキメキ！いつまでも新鮮な恋愛感情をキープ。" 
               : "【金星×火星】惹かれるのにデリカシーのなさにイライラ！アプローチのタイミングがズレやすい愛憎関係。";
-            }
+          }
 
           // 4. 水星（Mercury）が絡む組み合わせ
           else if (aKey === 'mercury' || bKey === 'mercury') {
@@ -1084,7 +1077,7 @@ function calculatePlanetLongitude(dateObj, planetKey) {
               descText = "【水星×木星】ポジティブで視野の広い会話が広がり、一緒にいるだけで前向きな未来を描ける明るいコンビ。";
             } else if (otherKey === 'saturn') {
               descText = isHarmony 
-                ? "【水星×土星】現実的で建設的な話し合いができ、ビジネスや長期的な計画を固めるのに最高の組み合わせ。" 
+                ? "【水星×土星】現実質的で建設的な話し合いができ、ビジネスや長期的な計画を固めるのに最高の組み合わせ。" 
                 : "【水星×土星】「それって現実的なの？」と揚げ足を取られたり、意見を頭から否定されて息が詰まる会話。";
             }
           }
@@ -1127,22 +1120,6 @@ function calculatePlanetLongitude(dateObj, planetKey) {
               ? "調和的。お互いの性質を素直に認め合える心地よい協力関係です。" 
               : "緊張感のある角度。お互いの性格ギャップをどこまで面白がれるかが試されます。";
           }
-
-          const row = `
-            <tr class="hover:bg-slate-800/30 transition-colors">
-              <td class="p-3 font-semibold text-pink-300">${pAName}</td>
-              <td class="p-3">
-                <span class="px-2 py-0.5 rounded text-xs font-bold ${isHarmony ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
-                  ${item.aspect.symbol} ${aspName}
-                </span>
-              </td>
-              <td class="p-3 font-semibold text-cyan-300">${pBName}</td>
-              <td class="p-3 text-xs text-slate-400">${item.orbError.toFixed(1)}°</td>
-              <td class="p-3 text-xs text-slate-300">${descText}</td>
-            </tr>
-          `;
-          tableBody.insertAdjacentHTML('beforeend', row);
-        });
 
           const row = `
             <tr class="hover:bg-slate-800/30 transition-colors">
