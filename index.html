@@ -898,17 +898,17 @@ function calculatePlanetLongitude(dateObj, planetKey) {
       renderPlanetList(personB_Data, "personB_planets_list");
     }
 
-    // アスペクト判定
-    function checkAspect(deg1, deg2) {
+    // アスペクト判定（第3引数でオーブを指定できるように改良！指定なしならデフォルト4度）
+    function checkAspect(deg1, deg2, customOrb = 4) {
       let diff = Math.abs(deg1 - deg2) % 360;
       if (diff > 180) diff = 360 - diff;
 
       const aspects = [
-        { name: "コンジャンクション (合)", angle: 0, orb: 8, score: 20, type: "harmony", symbol: "☌" },
-        { name: "トライン (120°)", angle: 120, orb: 7, score: 18, type: "harmony", symbol: "△" },
-        { name: "セクスタイル (60°)", angle: 60, orb: 5, score: 12, type: "harmony", symbol: "⚹" },
-        { name: "オポジション (180°)", angle: 180, orb: 7, score: 5, type: "tension", symbol: "☍" },
-        { name: "スクエア (90°)", angle: 90, orb: 6, score: 2, type: "tension", symbol: "□" }
+        { name: "コンジャンクション (合)", angle: 0, orb: customOrb, score: 20, type: "harmony", symbol: "☌" },
+        { name: "トライン (120°)", angle: 120, orb: customOrb, score: 18, type: "harmony", symbol: "△" },
+        { name: "セクスタイル (60°)", angle: 60, orb: customOrb, score: 12, type: "harmony", symbol: "⚹" },
+        { name: "オポジション (180°)", angle: 180, orb: customOrb, score: 5, type: "tension", symbol: "☍" },
+        { name: "スクエア (90°)", angle: 90, orb: customOrb, score: 2, type: "tension", symbol: "□" }
       ];
 
       for (let asp of aspects) {
@@ -991,7 +991,158 @@ function calculatePlanetLongitude(dateObj, planetKey) {
           const aspName = item.aspect.name;
           const isHarmony = item.aspect.type === "harmony";
 
-          let descText = isHarmony ? "調和的。心地よい協力関係や惹かれ合いを生み出します。" : "刺激的。お互いの価値観を広げる成長の機会となります。";
+          // オーブ（誤差）が狭い順（影響が強い順）にきれいに並べ替える
+        detectedAspects.sort((a, b) => a.orbError - b.orbError);
+
+        detectedAspects.forEach(item => {
+          const pAName = PLANET_INFO[item.pAKey].name;
+          const pBName = PLANET_INFO[item.pBKey].name;
+          const aspName = item.aspect.name;
+          const isHarmony = item.aspect.type === "harmony";
+
+          let descText = "";
+          const aKey = item.pAKey;
+          const bKey = item.pBKey;
+
+          // 1. 太陽（Sun）が絡む組み合わせ
+          if (aKey === 'sun' || bKey === 'sun') {
+            const otherKey = (aKey === 'sun') ? bKey : aKey;
+            if (otherKey === 'sun') {
+              descText = isHarmony 
+                ? "【太陽×太陽】お互いのアイデンティティが自然に響き合う、最高に自分らしくいられる好相性。" 
+                : "【太陽×太陽】お互いのプライドや自己主張がぶつかり合う、一歩も譲らない緊張関係。";
+            } else if (otherKey === 'moon') {
+              descText = isHarmony 
+                ? "【太陽×月】生き方と本音が完全に一致！説明不要で安心できるソウルメイト相性。" 
+                : "【太陽×月】公の顔とプライベートの本音が正面衝突！強烈な惹かれ合いと反発の背中合わせ。";
+            } else if (otherKey === 'mercury') {
+              descText = "【太陽×水星】会話のテンポや発想が軽快に噛み合う、LINEのやり取りが最高に楽しい相性。";
+            } else if (otherKey === 'venus') {
+              descText = isHarmony 
+                ? "【太陽×金星】趣味やセンスを大絶賛し合える！一緒に遊ぶだけでテンション最高潮のベストマッチ。" 
+                : "【太陽×金星】金銭感覚や美的センスのズレで、「そそこだわる！？」と小さなプチストレス。";
+            } else if (otherKey === 'mars') {
+              descText = isHarmony 
+                ? "【太陽×火星】目標に向けて行動力が一気に加速する、何事もスピード解決できる熱血コンビ。" 
+                : "【太陽×火星】プライドと攻撃性がぶつかり合い、マウントの取り合いで喧嘩が勃発しやすい爆弾配置。";
+            } else if (otherKey === 'jupiter') {
+              descText = isHarmony 
+                ? "【太陽×木星】寛大さと楽観性が自信を大きく膨らませる、一緒にいるだけで幸運が舞い込む大吉コンビ。" 
+                : "【太陽×木星】楽観主義が調子に乗せすぎて、散財やルーズさを生む原因に要注意。";
+            } else if (otherKey === 'saturn') {
+              descText = isHarmony 
+                ? "【太陽×土星】現実的な責任とブレーキで支え合う、簡単には途切れない強固な長期的パートナーシップ。" 
+                : "【太陽×土星】厳しい現実論やダメ出しが自由を縛る、「お説教部屋」にいるような重苦しい辛口配置。";
+            }
+          }
+          
+          // 2. 月（Moon）が絡む組み合わせ（太陽以外）
+          else if (aKey === 'moon' || bKey === 'moon') {
+            const otherKey = (aKey === 'moon') ? bKey : aKey;
+            if (otherKey === 'moon') {
+              descText = isHarmony 
+                ? "【月同士】生活リズムやホッとするポイントが完全に同期。一緒にゴロゴロしているだけで最高の癒やし。" 
+                : "【月同士】リラックス法や情緒のツボが噛み合わず、お家デートで地味なストレスが溜まるすれ違い。";
+            } else if (otherKey === 'mercury') {
+              descText = "【月×水星】本音と会話のテンポが心地よく重なり、気取らない雑談で心がパッと打ち解ける相性。";
+            } else if (otherKey === 'venus') {
+              descText = "【月×金星】プライベートな趣味や好みがピタッと合い、一緒に美味しいものを食べたりまったり過ごすのが至福の時間。";
+            } else if (otherKey === 'mars') {
+              descText = isHarmony 
+                ? "【月×火星】お相手の情熱やアプローチに、自分の感情が温かく乗っかっていくエネルギッシュな絆。" 
+                : "【月×火星】デリカシーのない言動に感情が逆なでされ、「なんでそんなこと言うの！」とイライラしやすい摩擦。";
+            } else if (otherKey === 'jupiter') {
+              descText = "【月×木星】包み込まれるような安心感と全肯定感。お互いのメンタルを優しく支え合える大吉の組み合わせ。";
+            } else if (otherKey === 'saturn') {
+              descText = isHarmony 
+                ? "【月×土星】時間が経つほどに生活の基盤がしっかり固まり、揺るぎない安心感を生む長期的絆。" 
+                : "【月×土星】相手の重いプレッシャーや厳しい態度に、自分の繊細なハートが萎縮してしまうお説教配置。";
+            }
+          }
+
+          // 3. 金星（Venus）× 火星（Mars）の恋愛・フェロモン軸
+          else if ((aKey === 'venus' && bKey === 'mars') || (aKey === 'mars' && bKey === 'venus')) {
+            descText = isHarmony 
+              ? "【金星×火星】理性が吹き飛ぶほどの強烈なフェロモンとトキメキ！いつまでも新鮮な恋愛感情をキープ。" 
+              : "【金星×火星】惹かれるのにデリカシーのなさにイライラ！アプローチのタイミングがズレやすい愛憎関係。";
+            }
+
+          // 4. 水星（Mercury）が絡む組み合わせ
+          else if (aKey === 'mercury' || bKey === 'mercury') {
+            const otherKey = (aKey === 'mercury') ? bKey : aKey;
+            if (otherKey === 'mercury') {
+              descText = isHarmony 
+                ? "【水星同士】ツッコミのツボや言葉のテンポが完璧に一致。何時間でもくだらない話で盛り上がれる友人関係。" 
+                : "【水星同士】言葉の前提や解釈が斜め上に伝わり、「そうじゃない！」とお互い口がスベる会話の事故。";
+            } else if (otherKey === 'venus') {
+              descText = "【水星×金星】楽しくておしゃれな会話が弾む、デートの計画やメッセージのやり取りが最高に弾む相性。";
+            } else if (otherKey === 'mars') {
+              descText = isHarmony 
+                ? "【水星×火星】知的なアイデアと行動力がガッチリ噛み合い、スピーディーに物事を進められる活気ある関係。" 
+                : "【水星×火星】言葉のキツさや議論がエスカレートして、どちらも一歩も引かない口喧嘩に発展しがち。";
+            } else if (otherKey === 'jupiter') {
+              descText = "【水星×木星】ポジティブで視野の広い会話が広がり、一緒にいるだけで前向きな未来を描ける明るいコンビ。";
+            } else if (otherKey === 'saturn') {
+              descText = isHarmony 
+                ? "【水星×土星】現実的で建設的な話し合いができ、ビジネスや長期的な計画を固めるのに最高の組み合わせ。" 
+                : "【水星×土星】「それって現実的なの？」と揚げ足を取られたり、意見を頭から否定されて息が詰まる会話。";
+            }
+          }
+
+          // 5. 火星（Mars）が絡む組み合わせ
+          else if (aKey === 'mars' || bKey === 'mars') {
+            const otherKey = (aKey === 'mars') ? bKey : aKey;
+            if (otherKey === 'mars') {
+              descText = isHarmony 
+                ? "【火星同士】エネルギーの向け先が同じ方向を向き、圧倒的な突破力と情熱を生み出す熱血コンビ。" 
+                : "【火星同士】お互いの闘争心やプライドが激しくぶつかり合い、一触即発のバトルになりやすい危険な組み合わせ。";
+            } else if (otherKey === 'jupiter') {
+              descText = isHarmony 
+                ? "【火星×木星】やる気と拡大パワーがガッチリ噛み合い、困難を勢いよく突破できる最強のポジティブタッグ！" 
+                : "【火星×木星】勢いが良すぎて後先考えずに突っ走り、トラブルのスケールまで大きくなりがちなので注意。";
+            } else if (otherKey === 'saturn') {
+              descText = isHarmony 
+                ? "【火星×土星】情熱と現実的ブレーキが上手くかみ合い、計画した目標を地道にコツコツ達成できる堅実な相性。" 
+                : "【火星×土星】やる気を全否定されるような重いプレッシャーやフラストレーションが溜まりやすい摩擦配置。";
+            }
+          }
+
+          // 6. 木星（Jupiter）× 土星（Saturn）など
+          else if ((aKey === 'jupiter' && bKey === 'saturn') || (aKey === 'saturn' && bKey === 'jupiter')) {
+            descText = isHarmony 
+              ? "【木星×土星】夢や理想（木星）と現実的な構築力（土星）が絶妙なバランスで噛み合う、社会的な安定感抜群の絆。" 
+              : "【木星×土星】楽観的に広げたい気持ちと、ガッチリ引き締めたい現実主義が真っ向から対立するモヤモヤ配置。";
+          }
+
+          // 7. 土星（Saturn）同士
+          else if (aKey === 'saturn' && bKey === 'saturn') {
+            descText = isHarmony 
+              ? "【土星同士】お互いの責任感やルールへの価値観が深く共鳴し、固い信頼で結ばれる長期的パートナーシップ。" 
+              : "【土星同士】お互いに頑固さが全面に出てしまい、プレッシャーを与え合う息の詰まる関係性。";
+          }
+
+          // 8. その他の組み合わせ（デフォルト）
+          else {
+            descText = isHarmony 
+              ? "調和的。お互いの性質を素直に認め合える心地よい協力関係です。" 
+              : "緊張感のある角度。お互いの性格ギャップをどこまで面白がれるかが試されます。";
+          }
+
+          const row = `
+            <tr class="hover:bg-slate-800/30 transition-colors">
+              <td class="p-3 font-semibold text-pink-300">${pAName}</td>
+              <td class="p-3">
+                <span class="px-2 py-0.5 rounded text-xs font-bold ${isHarmony ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
+                  ${item.aspect.symbol} ${aspName}
+                </span>
+              </td>
+              <td class="p-3 font-semibold text-cyan-300">${pBName}</td>
+              <td class="p-3 text-xs text-slate-400">${item.orbError.toFixed(1)}°</td>
+              <td class="p-3 text-xs text-slate-300">${descText}</td>
+            </tr>
+          `;
+          tableBody.insertAdjacentHTML('beforeend', row);
+        });
 
           const row = `
             <tr class="hover:bg-slate-800/30 transition-colors">
@@ -1085,9 +1236,10 @@ function calculatePlanetLongitude(dateObj, planetKey) {
           outerPlanets.forEach(transPlanet => {
             const transDeg = calculatePlanetLongitude(scanDate, transPlanet);
 
-            targetCompPlanets.forEach(compPlanet => {
+           targetCompPlanets.forEach(compPlanet => {
               const compDeg = composite_Data.planets[compPlanet].deg;
-              const res = checkAspect(transDeg, compDeg);
+              // 👇 ここの最後に「, 2」を足すだけ！
+              const res = checkAspect(transDeg, compDeg, 2);
 
               if (res && (res.aspect.name.includes("合") || res.aspect.name.includes("180") || res.aspect.name.includes("120") || res.aspect.name.includes("90"))) {
                 // 同じ年・同じ天体ペア・同じアスペクトがすでに登録されているかチェック
@@ -1176,13 +1328,50 @@ function calculatePlanetLongitude(dateObj, planetKey) {
             monthDisplay = `${e.startMonth}月頃〜${e.endMonth}月頃`;
           }
 
-          let themeText = "";
-          if (e.transPlanet === 'jupiter') themeText = "拡大と飛躍の時期。発展のチャンスや新しい旅立ちの好機。";
-          else if (e.transPlanet === 'saturn') themeText = "固める・定着の時期。二人の絆を現実的に構築する重要な節目。";
-          else if (e.transPlanet === 'uranus') themeText = "関係性のイノベーション。新たな価値観やライフスタイルの変化。";
-          else if (e.transPlanet === 'neptune') themeText = "ロマンと理想の拡大。夢を育むか、または境界線があいまいになる時期。";
-          else if (e.transPlanet === 'pluto') themeText = "宿命的な根本変容。人生の重大なターニングポイント。";
+// ==========================================
+          // 👇 ここから下の部分を新しく入れ替える！
+          // ==========================================
 
+          // 1. 運行中（トランジット）の天体がもたらすエネルギー
+          const transMeaning = {
+            jupiter: {
+              harmony: "拡大と幸運の追い風が吹く時期。",
+              tension: "楽観的になりすぎたり、規模を広げすぎたりしやすい時期。"
+            },
+            saturn: {
+              harmony: "現実的な土台が固まり、信頼と責任が形になる時期。",
+              tension: "現実の壁や試練と向き合い、関係性の本気度が試される節目。"
+            },
+            uranus: {
+              harmony: "新鮮な風やサプライズが入り、関係が楽しくアップデートされる時期。",
+              tension: "突発的な変化やハプニングが起きやすく、これまでの形を壊して刷新する転機。"
+            },
+            neptune: {
+              harmony: "ロマンチックな夢や理想を共有し、精神的な一体感が深まる時期。",
+              tension: "理想と現実の境界線が曖昧になりやすく、迷いや誤解に注意が必要な時期。"
+            },
+            pluto: {
+              harmony: "二人の絆に圧倒的な底力と再生のエネルギーが注がれる時期。",
+              tension: "これまでの関係性を根底から作り変えるような、宿命的な大変容のターニングポイント。"
+            }
+          };
+
+          // 2. 影響を受けるコンポジット天体（二人のどのテーマに響くか）
+          const compMeaning = {
+            sun: "【二人の目的・人生の方向性】に直結し、パートナーとしての在り方や公的な立場が大きく動きます。",
+            moon: "【二人の心の居場所・生活基盤】に響き、日常の安心感や暮らし方、感情の結びつきに変化が訪れます。",
+            venus: "【二人の愛と喜び・楽しみ方】が刺激され、恋愛感情の高まりや趣味・金銭面でのイベントが起きやすくなります。",
+            jupiter: "【二人の発展と豊かさ・未来のビジョン】がテーマとなり、共通の目標や社会的な広がりにスポットが当たります。"
+          };
+
+          // 3. 調和（合・120°・60°）か、緊張・転換（180°・90°）かを判定して合体！
+          const isHarmony = e.aspect.type === "harmony";
+          const tText = transMeaning[e.transPlanet]
+            ? (isHarmony ? transMeaning[e.transPlanet].harmony : transMeaning[e.transPlanet].tension)
+            : "";
+          const cText = compMeaning[e.compPlanet] || "";
+
+          let themeText = `${tText} 特に${cText}`;
           return `
             <div class="bg-slate-900/60 p-3 rounded-xl border border-indigo-500/10 space-y-1">
               <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-indigo-200">
