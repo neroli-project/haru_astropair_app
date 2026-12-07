@@ -220,17 +220,17 @@
       <!-- Aspect List -->
       <div class="glass-panel rounded-2xl p-5 space-y-4">
         <h4 class="font-bold text-indigo-200 font-serif-jp flex items-center gap-2 border-b border-indigo-500/20 pb-2">
-          <i class="fa-solid fa-diagram-next text-amber-300"></i> 検出されたシナストリー・アスペクト一覧
+          <i class="fa-solid fa-diagram-next text-amber-300"></i> 検出されたシナストリー・アスペクト一覧（お互いのサビアン付き）
         </h4>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm text-slate-300">
             <thead class="text-xs text-indigo-300 uppercase bg-slate-900/60 border-b border-indigo-500/20">
               <tr>
-                <th class="p-3 whitespace-nowrap"><span id="table_pA_name">あなた</span>の天体</th>
+                <th class="p-3 min-w-[200px]"><span id="table_pA_name">あなた</span>の天体・サビアン</th>
                 <th class="p-3 whitespace-nowrap">アスペクト</th>
-                <th class="p-3 whitespace-nowrap"><span id="table_pB_name">お相手</span>の天体</th>
+                <th class="p-3 min-w-[200px]"><span id="table_pB_name">お相手</span>の天体・サビアン</th>
                 <th class="p-3 whitespace-nowrap">オーブ(誤差)</th>
-                <th class="p-3 min-w-[200px]">解説・影響</th>
+                <th class="p-3 min-w-[220px]">解説・影響</th>
               </tr>
             </thead>
             <tbody id="aspects_table_body" class="divide-y divide-slate-800/60">
@@ -341,6 +341,16 @@
         toast.classList.remove('translate-y-0', 'opacity-100');
         toast.classList.add('translate-y-20', 'opacity-0');
       }, 3000);
+    }
+
+    // HTMLエスケープ用ヘルパー（サビアン文言の安全表示）
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     // --- 天体＆サビアン基本データ ---
@@ -937,6 +947,37 @@
       return null;
     }
 
+    // シナストリー表用の天体＋サビアン表示HTML
+    function buildSynastryPlanetCell(planetName, planetObj, accentClass) {
+      const info = planetObj && planetObj.info ? planetObj.info : null;
+      if (!info) {
+        return `<div class="font-semibold ${accentClass}">${escapeHtml(planetName)}</div>`;
+      }
+
+      return `
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-semibold ${accentClass}">${escapeHtml(planetName)}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-500/25 whitespace-nowrap">
+              ${info.sign.symbol} ${info.sign.name}${info.sabianDeg}度
+            </span>
+          </div>
+          <div class="text-[11px] text-slate-200 font-serif-jp leading-snug">
+            「${escapeHtml(info.sabianTitle)}」
+          </div>
+          <details class="group">
+            <summary class="cursor-pointer list-none text-[10px] text-indigo-300/80 hover:text-indigo-200 inline-flex items-center gap-1 select-none">
+              <i class="fa-solid fa-chevron-right text-[9px] transition-transform group-open:rotate-90"></i>
+              <span>サビアンの意味</span>
+            </summary>
+            <p class="mt-1 text-[10px] text-slate-400 font-serif-jp leading-relaxed bg-slate-950/50 p-2 rounded-lg border border-indigo-500/10">
+              ${escapeHtml(info.sabianMeaning)}
+            </p>
+          </details>
+        </div>
+      `;
+    }
+
     // TAB 2 表示 (シナストリー & 相性)
     function renderTab2() {
       const pA = personA_Data;
@@ -1002,6 +1043,8 @@
         detectedAspects.forEach(item => {
           const pAName = PLANET_INFO[item.pAKey].name;
           const pBName = PLANET_INFO[item.pBKey].name;
+          const pAObj = pA.planets[item.pAKey];
+          const pBObj = pB.planets[item.pBKey];
           const aspName = item.aspect.name;
           const isHarmony = item.aspect.type === "harmony";
 
@@ -1112,14 +1155,14 @@
           }
 
           const row = `
-            <tr class="hover:bg-slate-800/30 transition-colors">
-              <td class="p-3 font-semibold text-pink-300 whitespace-nowrap">${pAName}</td>
+            <tr class="hover:bg-slate-800/30 transition-colors align-top">
+              <td class="p-3">${buildSynastryPlanetCell(pAName, pAObj, 'text-pink-300')}</td>
               <td class="p-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-xs font-bold ${isHarmony ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
                   ${item.aspect.symbol} ${aspName}
                 </span>
               </td>
-              <td class="p-3 font-semibold text-cyan-300 whitespace-nowrap">${pBName}</td>
+              <td class="p-3">${buildSynastryPlanetCell(pBName, pBObj, 'text-cyan-300')}</td>
               <td class="p-3 text-xs text-slate-400 whitespace-nowrap">${item.orbError.toFixed(1)}°</td>
               <td class="p-3 text-xs text-slate-300">${descText}</td>
             </tr>
@@ -1515,7 +1558,11 @@
               const item = detectedAspects[i];
               const nameA = (typeof PLANET_INFO !== 'undefined' && PLANET_INFO[item.pAKey]) ? PLANET_INFO[item.pAKey].name : item.pAKey;
               const nameB = (typeof PLANET_INFO !== 'undefined' && PLANET_INFO[item.pBKey]) ? PLANET_INFO[item.pBKey].name : item.pBKey;
-              text += `・${p1Name}様の${nameA} × ${p2Name}様の${nameB} : ${item.aspect.symbol} ${item.aspect.name} (誤差 ${item.orbError.toFixed(1)}°)\n`;
+              const infoA = personA_Data.planets[item.pAKey].info;
+              const infoB = personB_Data.planets[item.pBKey].info;
+              const sabianA = infoA ? ` [${infoA.sign.name}${infoA.sabianDeg}度:「${infoA.sabianTitle}」]` : '';
+              const sabianB = infoB ? ` [${infoB.sign.name}${infoB.sabianDeg}度:「${infoB.sabianTitle}」]` : '';
+              text += `・${p1Name}様の${nameA}${sabianA} × ${p2Name}様の${nameB}${sabianB} : ${item.aspect.symbol} ${item.aspect.name} (誤差 ${item.orbError.toFixed(1)}°)\n`;
             }
           } else {
             text += `  目立った主要アスペクト（オーブ内）は検出されませんでした。\n`;
